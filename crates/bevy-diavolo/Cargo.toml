@@ -1,0 +1,30 @@
+[package]
+name = "bevy-diavolo"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[features]
+default = ["asset", "input"]
+## 会話ファイルを Bevy のアセットとして読み込む (`DialogueAsset`)。
+asset = ["bevy/bevy_asset", "dep:thiserror"]
+## キーボード・マウス・ゲームパッドの標準の入力割り当て (`DiavoloInputPlugin`)。
+input = ["bevy/keyboard", "bevy/mouse", "bevy/gamepad"]
+## examples 用。Bevy の既定の機能 (描画・UI・ウィンドウなど) を有効にする。
+examples = ["asset", "input", "bevy/default"]
+
+[dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["std"] }
+diavolo-player = { path = "../player" }
+thiserror = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[[example]]
+name = "ui"
+required-features = ["examples"]
+
+[lints]
+workspace = true

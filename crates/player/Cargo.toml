@@ -1,0 +1,15 @@
+[package]
+name = "diavolo-player"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+diavolo = { path = "../diavolo" }
+tracing.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,30 @@
+nodes:
+  main:
+  - id: q1
+    choice:
+      tokyo: 東京
+      kyoto: 京都
+      saitama: さいたま
+    options:
+      message:
+        texts: 日本の首都は？
+  - confirm: ファイナルアンサー？
+    options:
+      response:
+        yes: ファイナルアンサー
+        no: まだ考えます
+  - if: prev.rejected
+    goto: q1
+  - call: |-
+      ${lines.q1.selected === "tokyo" ? "correct" : "incorrect"}
+  - if: lines.q1.selected !== "tokyo"
+    goto: q1
+  - message: 終わり
+  - exit: 0
+  - message: ここには来ないはず
+  correct:
+  - message: せいかい！
+  incorrect:
+  - message: ざんねん！
+  - message: ${self.visited_count_next}かいまちがえた
+  - message: もう一度挑戦してね！

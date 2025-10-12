@@ -1,0 +1,285 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ninjacat0818/diavolo/crates/dialogue/schema/dialogue.schema.json",
+  "title": "diavolo dialogue",
+  "description": "A diavolo dialogue script. Checks for structure only: owner range, choice defaults and line id uniqueness are checked by the parser (Dialogue::from_str).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["nodes"],
+  "properties": {
+    "$schema": {
+      "description": "URL or path of the JSON Schema this file follows. Editor hint only; ignored by the parser.",
+      "type": "string"
+    },
+    "name": {
+      "description": "Free-form name of the dialogue.",
+      "type": "string"
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["num"],
+      "properties": {
+        "num": {
+          "description": "Number of actors. Actor IDs are 0 … num - 1. Defaults to 1 when `actor` is omitted.",
+          "$ref": "#/$defs/u8"
+        }
+      }
+    },
+    "args": {
+      "description": "Arguments passed in by the host. Every declared arg is required.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(mut )?(string|integer|number|boolean)$"
+      }
+    },
+    "nodes": {
+      "description": "Map of node name to its lines. Execution starts at `main`.",
+      "type": "object",
+      "required": ["main"],
+      "additionalProperties": { "$ref": "#/$defs/lines" }
+    }
+  },
+  "$defs": {
+    "u8": { "type": "integer", "minimum": 0, "maximum": 255 },
+
+    "lines": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/line" }
+    },
+
+    "line": {
+      "description": "A line has exactly one of: message, choice, confirm, eval, goto, call, return, exit.",
+      "type": "object",
+      "oneOf": [
+        { "$ref": "#/$defs/messageLine" },
+        { "$ref": "#/$defs/confirmLine" },
+        { "$ref": "#/$defs/choiceLine" },
+        { "$ref": "#/$defs/evalLine" },
+        { "$ref": "#/$defs/gotoLine" },
+        { "$ref": "#/$defs/callLine" },
+        { "$ref": "#/$defs/returnLine" },
+        { "$ref": "#/$defs/exitLine" }
+      ]
+    },
+
+    "lineId": {
+      "description": "Name of the line, unique within its node. Used by `goto` and `lines.<id>`.",
+      "type": "string"
+    },
+    "lineIf": {
+      "description": "JavaScript expression; the line is skipped when it evaluates to false.",
+      "type": "string"
+    },
+    "owner": {
+      "description": "Actor ID of the speaker (less than actor.num). Defaults to 0.",
+      "$ref": "#/$defs/u8"
+    },
+
+    "messageLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["message"],
+      "properties": {
+        "id": { "$ref": "#/$defs/lineId" },
+        "if": { "$ref": "#/$defs/lineIf" },
+        "message": { "$ref": "#/$defs/texts" },
+        "owner": { "$ref": "#/$defs/owner" },
+        "options": { "$ref": "#/$defs/messageOptions" }
+      }
+    },
+    "confirmLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["confirm"],
+      "properties": {
+        "id": { "$ref": "#/$defs/lineId" },
+        "if": { "$ref": "#/$defs/lineIf" },
+        "confirm": { "$ref": "#/$defs/texts" },
+        "owner": { "$ref": "#/$defs/owner" },
+        "options": { "$ref": "#/$defs/confirmOptions" }
+      }
+    },
+    "choiceLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["choice"],
+      "properties": {
+        "id": { "$ref": "#/$defs/lineId" },
+        "if": { "$ref": "#/$defs/lineIf" },
+        "choice": { "$ref": "#/$defs/choiceTexts" },
+        "options": { "$ref": "#/$defs/choiceOptions" }
+      }
+    },
+    "evalLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eval"],
+      "properties": {
+        "id": { "$ref": "#/$defs/lineId" },
+        "if": { "$ref": "#/$defs/lineIf" },
+        "eval": {
+          "description": "JavaScript statement.",
+          "type": "string"
+        }
+      }
+    },
+    "gotoLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["goto"],
+      "properties": {
+        "id": { "$ref": "#/$defs/lineId" },
+        "if": { "$ref": "#/$defs/lineIf" },
+        "goto": {
+          "description": "Line index or line id in the current node (template).",
+          "oneOf": [
+            { "type": "string" },
+            { "type": "integer", "minimum": 0 }
+          ]
+        }
+      }
+    },
+    "callLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["call"],
+      "properties": {
+        "id": { "$ref": "#/$defs/lineId" },
+        "if": { "$ref": "#/$defs/lineIf" },
+        "call": {
+          "description": "Name of the node to call (template).",
+          "type": "string"
+        }
+      }
+    },
+    "returnLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["return"],
+      "properties": {
+        "id": { "$ref": "#/$defs/lineId" },
+        "if": { "$ref": "#/$defs/lineIf" },
+        "return": {
+          "description": "Returned value, evaluated as JavaScript. null returns undefined.",
+          "type": ["string", "number", "boolean", "null"]
+        }
+      }
+    },
+    "exitLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exit"],
+      "properties": {
+        "id": { "$ref": "#/$defs/lineId" },
+        "if": { "$ref": "#/$defs/lineIf" },
+        "exit": {
+          "description": "Exit code, or a JavaScript expression converted to an 8-bit unsigned integer.",
+          "oneOf": [
+            { "type": "string" },
+            { "$ref": "#/$defs/u8" }
+          ]
+        }
+      }
+    },
+
+    "texts": {
+      "description": "A text (template literal), or texts keyed by BCP 47 language tag.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "propertyNames": { "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$" },
+          "additionalProperties": { "type": "string" }
+        }
+      ]
+    },
+
+    "messageOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "emotion": { "type": "string" },
+        "speed": {
+          "description": "Typing speed factor.",
+          "type": "number"
+        },
+        "font": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "weight": { "type": "integer", "minimum": 0, "maximum": 65535 },
+            "color": { "type": "string" },
+            "size": { "type": "number" }
+          }
+        },
+        "listeners": {
+          "description": "Actor IDs of the listeners.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/u8" }
+        }
+      }
+    },
+
+    "confirmOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "response": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["yes", "no"],
+          "properties": {
+            "yes": { "$ref": "#/$defs/texts" },
+            "no": { "$ref": "#/$defs/texts" }
+          }
+        },
+        "message": { "$ref": "#/$defs/messageOptions" }
+      }
+    },
+
+    "choiceTexts": {
+      "description": "Map of choice key to text, or a list (keys become \"0\", \"1\", …).",
+      "oneOf": [
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "#/$defs/texts" }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/texts" }
+        }
+      ]
+    },
+
+    "choiceOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "description": "A message shown with the choices. Its text goes under `texts`.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["texts"],
+          "properties": {
+            "texts": { "$ref": "#/$defs/texts" },
+            "owner": { "$ref": "#/$defs/owner" },
+            "options": { "$ref": "#/$defs/messageOptions" }
+          }
+        },
+        "default": {
+          "description": "Choice key selected when the timeout expires. Must be one of the choice keys (a string, also for list choices, e.g. '1').",
+          "type": "string"
+        },
+        "timeout": {
+          "description": "Seconds.",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
